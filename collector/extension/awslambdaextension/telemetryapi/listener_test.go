@@ -18,6 +18,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"os"
 	"strings"
@@ -31,10 +32,7 @@ import (
 
 func withEnv(t *testing.T, key, value string) {
 	t.Helper()
-	require.NoError(t, os.Setenv(key, value))
-	t.Cleanup(func() {
-		require.NoError(t, os.Unsetenv(key))
-	})
+	t.Setenv(key, value)
 }
 
 func setupListener(t *testing.T) (*Listener, string) {
@@ -53,9 +51,20 @@ func submitEvents(t *testing.T, address string, events []Event) {
 	body, err := json.Marshal(events)
 	require.NoError(t, err)
 
-	resp, err := http.Post(address, "application/json", bytes.NewReader(body))
+	resp, err := doRequest(t, http.MethodPost, address, bytes.NewReader(body))
 	require.NoError(t, err)
 	require.NoError(t, resp.Body.Close())
+}
+
+// doRequest sends a request to the listener under test.
+func doRequest(t *testing.T, method, url string, body io.Reader) (*http.Response, error) {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), method, url, body)
+	require.NoError(t, err)
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	return http.DefaultClient.Do(req)
 }
 
 func assertWaitBlocks(t *testing.T, waitDone <-chan error, timeout time.Duration) {
@@ -93,7 +102,7 @@ func (b *TestEventBuilder) PlatformStart() Event {
 	return Event{
 		Type: "platform.start",
 		Time: b.timestamp.Format(time.RFC3339),
-		Record: map[string]interface{}{
+		Record: map[string]any{
 			"requestId": b.requestID,
 			"version":   "$LATEST",
 		},
@@ -104,7 +113,7 @@ func (b *TestEventBuilder) PlatformRuntimeDone() Event {
 	return Event{
 		Type: "platform.runtimeDone",
 		Time: b.timestamp.Format(time.RFC3339),
-		Record: map[string]interface{}{
+		Record: map[string]any{
 			"requestId": b.requestID,
 			"status":    "success",
 		},
@@ -115,7 +124,7 @@ func (b *TestEventBuilder) FunctionLog(logLevel, message string) Event {
 	return Event{
 		Type: "function",
 		Time: b.timestamp.Format(time.RFC3339),
-		Record: map[string]interface{}{
+		Record: map[string]any{
 			"requestId": b.requestID,
 			"type":      logLevel,
 			"message":   message,
@@ -161,13 +170,10 @@ func TestListenOnAddress(t *testing.T) {
 
 	for _, test := range testCases {
 		t.Run(test.name, func(t *testing.T) {
-			require.NoError(t, os.Unsetenv("AWS_SAM_LOCAL"))
-
-			if test.setEnv {
-				require.NoError(t, os.Setenv("AWS_SAM_LOCAL", test.envValue))
-				defer func() {
-					require.NoError(t, os.Unsetenv("AWS_SAM_LOCAL"))
-				}()
+			// t.Setenv restores the variable after the test; unset it for the "not set" case.
+			t.Setenv("AWS_SAM_LOCAL", test.envValue)
+			if !test.setEnv {
+				require.NoError(t, os.Unsetenv("AWS_SAM_LOCAL"))
 			}
 
 			addr := listenOnAddress()
@@ -178,11 +184,11 @@ func TestListenOnAddress(t *testing.T) {
 
 func TestListener_StartAndShutdown(t *testing.T) {
 	listener, address := setupListener(t)
-	require.NotEqual(t, address, "", "Start() should not return an empty address")
+	require.NotEmpty(t, address, "Start() should not return an empty address")
 	require.True(t, strings.HasPrefix(address, "http://"), "Address should start with http://")
 	require.NotNil(t, listener.httpServer, "httpServer should not be nil")
 
-	resp, err := http.Get(address)
+	resp, err := doRequest(t, http.MethodGet, address, nil)
 	if err != nil {
 		t.Errorf("Failed to connect to listener: %v", err)
 	} else {
@@ -255,12 +261,12 @@ func TestListener_httpHandler_InvalidJSON(t *testing.T) {
 	defer listener.Shutdown()
 
 	invalidJSON := []byte(`{"invalid": json}`)
-	resp, err := http.Post(address, "application/json", bytes.NewReader(invalidJSON))
+	resp, err := doRequest(t, http.MethodPost, address, bytes.NewReader(invalidJSON))
 	require.NoError(t, err, "Failed to post invalid JSON: %v", err)
 	require.NoError(t, resp.Body.Close(), "Failed to close response body")
 
 	time.Sleep(50 * time.Millisecond)
-	require.Equal(t, listener.queue.Len(), int64(0), "Queue should be empty after invalid JSON")
+	require.Equal(t, int64(0), listener.queue.Len(), "Queue should be empty after invalid JSON")
 }
 
 func TestListener_Wait_Success(t *testing.T) {
@@ -302,7 +308,7 @@ func TestListener_Wait_Success(t *testing.T) {
 
 			waitDone := make(chan error, 1)
 			go func() {
-				ctx := context.Background()
+				ctx := t.Context()
 				waitDone <- listener.Wait(ctx, "target-request")
 			}()
 
@@ -323,7 +329,7 @@ func TestListener_Wait_ContextCanceled(t *testing.T) {
 	logger := zaptest.NewLogger(t)
 	listener := NewListener(logger)
 
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
 	err := listener.Wait(ctx, "any-req")

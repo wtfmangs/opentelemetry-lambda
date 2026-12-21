@@ -104,11 +104,11 @@ linters:
       # Only explicit discards and shadowing, so the default errcheck and govet checks stay on.
       - linters:
           - errcheck
-        path: ^(extension/awslambdaextension/|main\.go$|receiver/telemetryapireceiver/)
+        path: ^(main\.go$|receiver/telemetryapireceiver/)
         source: \b_\s*:?=
       - linters:
           - govet
-        path: ^(internal/lifecycle|receiver/telemetryapireceiver)/
+        path: ^receiver/telemetryapireceiver/
         text: "^shadow:"
       - linters:
           - gocritic
@@ -118,18 +118,6 @@ linters:
           - testifylint
           - usetesting
         path: ^confmap/converter/disablequeuedretryconverter/
-      - linters:
-          - forbidigo
-          - forcetypeassert
-          - gocritic
-          - gofumpt
-          - gosec
-          - modernize
-          - revive
-          - testifylint
-          - usestdlibvars
-          - usetesting
-        path: ^extension/awslambdaextension/
       - linters:
           - revive
           - usetesting
@@ -146,13 +134,6 @@ linters:
           - usestdlibvars
           - usetesting
         path: ^internal/extensionapi/
-      - linters:
-          - gofumpt
-          - revive
-          - usestdlibvars
-          - usetesting
-          - whitespace
-        path: ^internal/lifecycle/
       - linters:
           - gci
         path: ^main\.go$

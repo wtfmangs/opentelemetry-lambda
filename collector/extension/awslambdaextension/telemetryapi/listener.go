@@ -30,6 +30,11 @@ import (
 
 const (
 	initialQueueSize = 5
+	// maxEventBodyBytes caps the size of one batch of events read from the
+	// Telemetry API. Lambda buffers at most 1 MiB per batch.
+	maxEventBodyBytes = 4 << 20
+	// readHeaderTimeout bounds how long the listener waits for request headers.
+	readHeaderTimeout = 10 * time.Second
 )
 
 // Listener is used to listen to the Telemetry API
@@ -48,13 +53,18 @@ func NewListener(logger *zap.Logger) *Listener {
 	}
 }
 
-func (s *Listener) bindListener() (net.Listener, string, error) {
+func (*Listener) bindListener() (net.Listener, string, error) {
 	listenerAddr := listenOnAddress()
 	l, err := net.Listen("tcp", listenerAddr+":0")
 	if err != nil {
 		return nil, "", err
 	}
-	addr := fmt.Sprintf("%s:%d", listenerAddr, l.Addr().(*net.TCPAddr).Port)
+	tcpAddr, ok := l.Addr().(*net.TCPAddr)
+	if !ok {
+		_ = l.Close()
+		return nil, "", fmt.Errorf("unexpected listener address type %T", l.Addr())
+	}
+	addr := fmt.Sprintf("%s:%d", listenerAddr, tcpAddr.Port)
 	return l, addr, nil
 }
 
@@ -62,9 +72,8 @@ func listenOnAddress() string {
 	envAwsLocal, ok := os.LookupEnv("AWS_SAM_LOCAL")
 	if ok && envAwsLocal == "true" {
 		return ""
-	} else {
-		return "sandbox.localdomain"
 	}
+	return "sandbox.localdomain"
 }
 
 // Start the server in a goroutine where the log events will be sent
@@ -76,8 +85,9 @@ func (s *Listener) Start() (string, error) {
 	s.logger.Info("Listening for requests", zap.String("address", address))
 	mux := http.NewServeMux()
 	s.httpServer = &http.Server{
-		Addr:    address,
-		Handler: mux,
+		Addr:              address,
+		Handler:           mux,
+		ReadHeaderTimeout: readHeaderTimeout,
 	}
 	mux.HandleFunc("/", s.httpHandler)
 
@@ -99,16 +109,13 @@ func (s *Listener) Start() (string, error) {
 // Logging or printing besides the error cases below is not recommended if you have subscribed to
 // receive extension logs. Otherwise, logging here will cause Telemetry API to send new logs for
 // the printed lines which may create an infinite loop.
-func (s *Listener) httpHandler(w http.ResponseWriter, r *http.Request) {
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		s.logger.Error("error reading body", zap.Error(err))
-		return
-	}
-
+func (s *Listener) httpHandler(_ http.ResponseWriter, r *http.Request) {
 	// Parse and put the log messages into the queue
 	var slice []Event
-	_ = json.Unmarshal(body, &slice)
+	if err := json.NewDecoder(io.LimitReader(r.Body, maxEventBodyBytes)).Decode(&slice); err != nil {
+		s.logger.Error("error decoding body", zap.Error(err))
+		return
+	}
 
 	for _, el := range slice {
 		if err := s.queue.Put(el); err != nil {
