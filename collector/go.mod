@@ -8,8 +8,6 @@ replace github.com/open-telemetry/opentelemetry-lambda/collector/confmap/convert
 
 replace github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension => ./extension/awslambdaextension
 
-replace github.com/open-telemetry/opentelemetry-lambda/collector/lambdacomponents => ./lambdacomponents
-
 replace github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor => ./processor/coldstartprocessor
 
 replace github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor => ./processor/decoupleprocessor
@@ -25,9 +23,19 @@ replace cloud.google.com/go => cloud.google.com/go v0.123.0
 require (
 	github.com/open-telemetry/opentelemetry-collector-contrib/confmap/provider/s3provider v0.167.0
 	github.com/open-telemetry/opentelemetry-collector-contrib/confmap/provider/secretsmanagerprovider v0.167.0
+	github.com/open-telemetry/opentelemetry-collector-contrib/connector/spanmetricsconnector v0.167.0
+	github.com/open-telemetry/opentelemetry-collector-contrib/exporter/prometheusremotewriteexporter v0.167.0
+	github.com/open-telemetry/opentelemetry-collector-contrib/extension/basicauthextension v0.167.0
+	github.com/open-telemetry/opentelemetry-collector-contrib/extension/sigv4authextension v0.167.0
+	github.com/open-telemetry/opentelemetry-collector-contrib/processor/filterprocessor v0.167.0
+	github.com/open-telemetry/opentelemetry-collector-contrib/processor/probabilisticsamplerprocessor v0.167.0
+	github.com/open-telemetry/opentelemetry-collector-contrib/processor/resourcedetectionprocessor v0.167.0
+	github.com/open-telemetry/opentelemetry-collector-contrib/processor/transformprocessor v1.6.0
 	github.com/open-telemetry/opentelemetry-lambda/collector/confmap/converter/disablequeuedretryconverter v0.0.0-00010101000000-000000000000
 	github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension v0.0.0-00010101000000-000000000000
-	github.com/open-telemetry/opentelemetry-lambda/collector/lambdacomponents v0.98.0
+	github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor v0.98.0
+	github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor v0.0.0-00010101000000-000000000000
+	github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver v0.98.0
 	github.com/stretchr/testify v1.12.1
 	go.opentelemetry.io/collector/component v1.73.0
 	go.opentelemetry.io/collector/confmap v1.73.0
@@ -36,8 +44,19 @@ require (
 	go.opentelemetry.io/collector/confmap/provider/httpprovider v1.73.0
 	go.opentelemetry.io/collector/confmap/provider/httpsprovider v1.73.0
 	go.opentelemetry.io/collector/confmap/provider/yamlprovider v1.73.0
+	go.opentelemetry.io/collector/connector v0.167.0
+	go.opentelemetry.io/collector/exporter v1.73.0
+	go.opentelemetry.io/collector/exporter/debugexporter v0.167.0
 	go.opentelemetry.io/collector/exporter/exportertest v0.167.0
+	go.opentelemetry.io/collector/exporter/otlpexporter v0.167.0
+	go.opentelemetry.io/collector/exporter/otlphttpexporter v0.167.0
+	go.opentelemetry.io/collector/extension v1.73.0
 	go.opentelemetry.io/collector/otelcol v0.167.0
+	go.opentelemetry.io/collector/processor v1.73.0
+	go.opentelemetry.io/collector/processor/batchprocessor v0.167.0
+	go.opentelemetry.io/collector/processor/memorylimiterprocessor v0.167.0
+	go.opentelemetry.io/collector/receiver v1.73.0
+	go.opentelemetry.io/collector/receiver/otlpreceiver v1.73.0
 	go.opentelemetry.io/collector/receiver/receivertest v0.167.0
 	go.opentelemetry.io/collector/service v0.167.0
 	go.uber.org/multierr v1.11.0
@@ -180,13 +199,9 @@ require (
 	github.com/modern-go/reflect2 v1.0.3-0.20250322232337-35a7c28c31ee // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
 	github.com/mwitkow/go-conntrack v0.0.0-20190716064945-2f068394615f // indirect
-	github.com/open-telemetry/opentelemetry-collector-contrib/connector/spanmetricsconnector v0.167.0 // indirect
-	github.com/open-telemetry/opentelemetry-collector-contrib/exporter/prometheusremotewriteexporter v0.167.0 // indirect
-	github.com/open-telemetry/opentelemetry-collector-contrib/extension/basicauthextension v0.167.0 // indirect
 	github.com/open-telemetry/opentelemetry-collector-contrib/extension/internal/basicauth v0.167.0 // indirect
 	github.com/open-telemetry/opentelemetry-collector-contrib/extension/internal/credentialsfile v0.167.0 // indirect
 	github.com/open-telemetry/opentelemetry-collector-contrib/extension/internal/secretprovider v0.167.0 // indirect
-	github.com/open-telemetry/opentelemetry-collector-contrib/extension/sigv4authextension v0.167.0 // indirect
 	github.com/open-telemetry/opentelemetry-collector-contrib/internal/aws/ecsutil v0.167.0 // indirect
 	github.com/open-telemetry/opentelemetry-collector-contrib/internal/common v0.167.0 // indirect
 	github.com/open-telemetry/opentelemetry-collector-contrib/internal/coreinternal v0.167.0 // indirect
@@ -203,13 +218,6 @@ require (
 	github.com/open-telemetry/opentelemetry-collector-contrib/pkg/sampling v0.167.0 // indirect
 	github.com/open-telemetry/opentelemetry-collector-contrib/pkg/translator/prometheus v0.167.0 // indirect
 	github.com/open-telemetry/opentelemetry-collector-contrib/pkg/translator/prometheusremotewrite v0.167.0 // indirect
-	github.com/open-telemetry/opentelemetry-collector-contrib/processor/filterprocessor v0.167.0 // indirect
-	github.com/open-telemetry/opentelemetry-collector-contrib/processor/probabilisticsamplerprocessor v0.167.0 // indirect
-	github.com/open-telemetry/opentelemetry-collector-contrib/processor/resourcedetectionprocessor v0.167.0 // indirect
-	github.com/open-telemetry/opentelemetry-collector-contrib/processor/transformprocessor v1.6.0 // indirect
-	github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor v0.98.0 // indirect
-	github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor v0.0.0-00010101000000-000000000000 // indirect
-	github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver v0.98.0 // indirect
 	github.com/opencontainers/go-digest v1.0.0 // indirect
 	github.com/opencontainers/image-spec v1.1.1 // indirect
 	github.com/openshift/api v0.0.0-20261215204011-22fdc63c3a3e // indirect
@@ -262,7 +270,6 @@ require (
 	go.opentelemetry.io/collector/config/configtelemetry v0.167.0 // indirect
 	go.opentelemetry.io/collector/config/configtls v1.73.0 // indirect
 	go.opentelemetry.io/collector/confmap/xconfmap v0.167.0 // indirect
-	go.opentelemetry.io/collector/connector v0.167.0 // indirect
 	go.opentelemetry.io/collector/connector/connectortest v0.167.0 // indirect
 	go.opentelemetry.io/collector/connector/xconnector v0.167.0 // indirect
 	go.opentelemetry.io/collector/consumer v1.73.0 // indirect
@@ -270,14 +277,9 @@ require (
 	go.opentelemetry.io/collector/consumer/consumererror/xconsumererror v0.167.0 // indirect
 	go.opentelemetry.io/collector/consumer/consumertest v0.167.0 // indirect
 	go.opentelemetry.io/collector/consumer/xconsumer v0.167.0 // indirect
-	go.opentelemetry.io/collector/exporter v1.73.0 // indirect
-	go.opentelemetry.io/collector/exporter/debugexporter v0.167.0 // indirect
 	go.opentelemetry.io/collector/exporter/exporterhelper v0.167.0 // indirect
 	go.opentelemetry.io/collector/exporter/exporterhelper/xexporterhelper v0.167.0 // indirect
-	go.opentelemetry.io/collector/exporter/otlpexporter v0.167.0 // indirect
-	go.opentelemetry.io/collector/exporter/otlphttpexporter v0.167.0 // indirect
 	go.opentelemetry.io/collector/exporter/xexporter v0.167.0 // indirect
-	go.opentelemetry.io/collector/extension v1.73.0 // indirect
 	go.opentelemetry.io/collector/extension/extensionauth v1.73.0 // indirect
 	go.opentelemetry.io/collector/extension/extensioncapabilities v0.167.0 // indirect
 	go.opentelemetry.io/collector/extension/extensionmiddleware v0.167.0 // indirect
@@ -296,15 +298,10 @@ require (
 	go.opentelemetry.io/collector/pdata/xpdata v0.167.0 // indirect
 	go.opentelemetry.io/collector/pipeline v1.73.0 // indirect
 	go.opentelemetry.io/collector/pipeline/xpipeline v0.167.0 // indirect
-	go.opentelemetry.io/collector/processor v1.73.0 // indirect
-	go.opentelemetry.io/collector/processor/batchprocessor v0.167.0 // indirect
-	go.opentelemetry.io/collector/processor/memorylimiterprocessor v0.167.0 // indirect
 	go.opentelemetry.io/collector/processor/processorhelper v0.167.0 // indirect
 	go.opentelemetry.io/collector/processor/processorhelper/xprocessorhelper v0.167.0 // indirect
 	go.opentelemetry.io/collector/processor/processortest v0.167.0 // indirect
 	go.opentelemetry.io/collector/processor/xprocessor v0.167.0 // indirect
-	go.opentelemetry.io/collector/receiver v1.73.0 // indirect
-	go.opentelemetry.io/collector/receiver/otlpreceiver v1.73.0 // indirect
 	go.opentelemetry.io/collector/receiver/receiverhelper v0.167.0 // indirect
 	go.opentelemetry.io/collector/receiver/receiverhelper/xreceiverhelper v0.167.0 // indirect
 	go.opentelemetry.io/collector/receiver/xreceiver v0.167.0 // indirect
